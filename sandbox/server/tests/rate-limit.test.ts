@@ -22,4 +22,14 @@ describe('LiveCallRateLimiter', () => {
     expect(limiter.snapshot('10.0.1.1').allowed).toBe(false);
     expect(limiter.remainingDay()).toBe(0);
   });
+
+  it('removes expired ip entries from the hit map', () => {
+    let now = Date.parse('2026-12-22T10:00:00.000Z');
+    const limiter = new LiveCallRateLimiter(() => now);
+    expect(limiter.consume('1.1.1.1').allowed).toBe(true);
+    expect(limiter.trackedIpCount()).toBe(1);
+    now += 60 * 60 * 1000 + 1;
+    limiter.sweepExpired();
+    expect(limiter.trackedIpCount()).toBe(0);
+  });
 });
