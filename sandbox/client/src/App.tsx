@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AuditIssue, AuditSummary, IssueCategory, IssueSeverity } from '@shared/types';
 import { Canvas } from './components/Canvas';
 import { Inspector } from './components/Inspector';
@@ -16,6 +16,7 @@ export default function App() {
   const [markup, setMarkup] = useState(preset.markup);
   const [view, setView] = useState<'visual' | 'markup'>('visual');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(3);
+  const drawerButtonRef = useRef<HTMLButtonElement | null>(null);
   const [mode, setMode] = useState<AuditSummary['mode']>('demo');
   const [liveIssues, setLiveIssues] = useState<AuditIssue[] | null>(null);
   const [byokOpen, setByokOpen] = useState(false);
@@ -63,7 +64,7 @@ export default function App() {
     setApplied(new Set());
     setDismissed(new Set());
     setHistory([]);
-    setSelectedIndex(3);
+    setSelectedIndex(runStage1(next.markup).issues[0]?.blockIndex ?? null);
     setBanner('');
     setStatus(`Loaded ${next.label} in Instant Demo Mode.`);
   }
@@ -72,7 +73,9 @@ export default function App() {
     setSelectedIndex(index);
     setMobileTab('editor');
     setDrawerOpen(false);
-    document.querySelector(`[data-block-index="${index}"]`)?.scrollIntoView({ block: 'center' });
+    window.setTimeout(() => {
+      document.querySelector(`[data-block-index="${index}"]`)?.scrollIntoView({ block: 'center' });
+    }, 50);
   }
 
   function applyIssues(toApply: AuditIssue[]) {
@@ -111,10 +114,16 @@ export default function App() {
       setMode(byokKey.trim() ? 'byok' : 'live-ai');
       setStatus('Live AI audit complete.');
     } catch (error) {
-      if (error instanceof AuditClientError && error.code === 'rate-limit') setBanner(COPY.rateLimit);
-      else if (error instanceof AuditClientError && error.code === 'invalid-schema') setBanner(COPY.invalidSchema);
-      else setBanner(COPY.invalidSchema);
-      setStatus(COPY.invalidSchema);
+      if (error instanceof AuditClientError && error.code === 'rate-limit') {
+        setBanner(COPY.rateLimit);
+        setStatus(COPY.rateLimit);
+      } else if (error instanceof AuditClientError && error.code === 'invalid-schema') {
+        setBanner(COPY.invalidSchema);
+        setStatus(COPY.invalidSchema);
+      } else {
+        setBanner(COPY.liveFailed);
+        setStatus(COPY.liveFailed);
+      }
     } finally {
       setLoading(false);
     }
@@ -154,10 +163,13 @@ export default function App() {
           <button type="button" className="btn btn-ghost" onClick={runLive} disabled={loading}>
             {loading ? COPY.auditing : COPY.liveAudit}
           </button>
-          <button type="button" className="btn drawer-toggle" onClick={() => setDrawerOpen(true)}>
+          <button ref={drawerButtonRef} type="button" className="btn drawer-toggle" onClick={() => setDrawerOpen(true)}>
             BlockSense ({findingCount})
           </button>
-          <button type="button" className="btn hide-mobile" onClick={() => setByokOpen((open) => !open)}>{COPY.byokToggle}</button>
+          <button type="button" className="btn" aria-label={COPY.byokToggle} onClick={() => setByokOpen((open) => !open)}>
+            <span className="hide-mobile">{COPY.byokToggle}</span>
+            <span className="mobile-only">BYOK</span>
+          </button>
           <a className="badge" href="https://github.com/frankruizdev/blocksense" aria-label={COPY.github}>{COPY.githubShort}</a>
         </div>
       </header>
@@ -211,6 +223,7 @@ export default function App() {
             markup={markup}
             title={preset.title}
             category={preset.category}
+            presetLabel={preset.label}
             selectedIndex={selectedIndex}
             issues={stage1.issues}
             view={view}
@@ -218,7 +231,7 @@ export default function App() {
             onSelect={setSelectedIndex}
           />
         </main>
-        {drawerOpen ? <button type="button" className="backdrop open" aria-label="Close BlockSense drawer" onClick={() => setDrawerOpen(false)} /> : null}
+        {drawerOpen ? <button type="button" className="backdrop open" aria-label="Close BlockSense drawer" onClick={() => { setDrawerOpen(false); drawerButtonRef.current?.focus(); }} /> : null}
         <Inspector
           className={inspectorClass}
           summary={summary}

@@ -38,7 +38,13 @@ export function Inspector(props: InspectorProps) {
   const selected = stage1.find((issue) => issue.blockIndex === props.selectedIndex);
 
   return (
-    <aside className={`sidebar ${props.className ?? ''}`} id="blocksense-sidebar">
+    <aside
+      className={`sidebar ${props.className ?? ''}`}
+      id="blocksense-sidebar"
+      role={props.className?.split(/\s+/).includes('open') ? 'dialog' : undefined}
+      aria-modal={props.className?.split(/\s+/).includes('open') ? true : undefined}
+      aria-label="BlockSense"
+    >
       <div className="sidebar-head">
         <div>
           <h2>{COPY.sidebarHeading}</h2>
