@@ -37,7 +37,7 @@ Diff Preview & One-Click Block Patch
 | `sandbox/` | Public Node 22 + Express sandbox API, shared types, and three Instant Demo Mode presets |
 | `sandbox/shared/` | Shared TypeScript contracts (`types.ts`) and sample documents (`presets.ts`) |
 | `sandbox/server/` | Deterministic parser, rule engine, patcher, rate-limited Claude Haiku proxy |
-| `sandbox/client/` | Vite + React UI (added separately; builds to `sandbox/dist/`) |
+| `sandbox/client/` | Vite + React UI that builds to `sandbox/dist/` and is served by the sandbox API |
 
 ## Engineering Trade-Offs & Abstraction Choices
 
@@ -92,8 +92,7 @@ The API listens on `0.0.0.0:$PORT` (default `3000`) and exposes:
 
 ```bash
 cd plugin
-# Sidebar assets are produced by the frontend build when present:
-# npm install && npm run build
+npm install && npm run build
 ```
 
 Copy `plugin/` into `wp-content/plugins/blocksense`, activate **BlockSense** in WP Admin, and optionally set an Anthropic key on the BlockSense settings screen or with:
