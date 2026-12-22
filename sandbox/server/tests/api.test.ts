@@ -109,7 +109,7 @@ describe('sandbox api', () => {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'X-Anthropic-Api-Key': 'byok-key',
+          'X-Anthropic-Api-Key': 'sk-ant-test-byok-key-1234567890',
         },
         body: JSON.stringify({ markup, mode: 'live-ai' }),
       });
@@ -117,7 +117,7 @@ describe('sandbox api', () => {
       expect(byok.status).toBe(200);
       expect(byokBody.summary.mode).toBe('byok');
       expect(anthropic.createMessage).toHaveBeenCalledTimes(2);
-      expect(anthropic.createMessage).toHaveBeenNthCalledWith(2, 'byok-key', expect.any(String));
+      expect(anthropic.createMessage).toHaveBeenNthCalledWith(2, 'sk-ant-test-byok-key-1234567890', expect.any(String));
     });
   });
 

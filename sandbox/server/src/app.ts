@@ -20,25 +20,32 @@ import {
 } from './auditor.js';
 import { buildDemoAiIssues } from './demo-patches.js';
 import { applyIssuePatches } from './patcher.js';
-import { LiveCallRateLimiter } from './rate-limit.js';
+import { clientIp } from './client-ip.js';
+import { createByokRateLimiter, LiveCallRateLimiter } from './rate-limit.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 export interface AppOptions {
   anthropic?: AnthropicClient;
   rateLimiter?: LiveCallRateLimiter;
+  byokRateLimiter?: LiveCallRateLimiter;
   serverApiKey?: string;
   staticDir?: string;
+  nodeEnv?: string;
 }
 
-function allowedOrigins(): string[] {
-  const origins = [
-    'http://localhost:3000',
-    'http://localhost:5173',
-    'http://127.0.0.1:3000',
-    'http://127.0.0.1:5173',
-    'https://blocksense.onrender.com',
-  ];
+const BYOK_KEY_PATTERN = /^sk-ant-[A-Za-z0-9_-]{20,200}$/;
+
+function allowedOrigins(nodeEnv: string): string[] {
+  const origins = ['https://blocksense.onrender.com'];
+  if (nodeEnv !== 'production') {
+    origins.push(
+      'http://localhost:3000',
+      'http://localhost:5173',
+      'http://127.0.0.1:3000',
+      'http://127.0.0.1:5173',
+    );
+  }
   if (process.env.RENDER_EXTERNAL_URL) {
     origins.push(process.env.RENDER_EXTERNAL_URL.replace(/\/$/, ''));
   }
@@ -48,15 +55,7 @@ function allowedOrigins(): string[] {
   return origins;
 }
 
-function clientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0]?.trim() || req.ip || 'unknown';
-  }
-  return req.ip || 'unknown';
-}
-
-function readByok(req: Request): string | undefined {
+function readByokHeader(req: Request): string | undefined {
   const header = req.headers['x-anthropic-api-key'];
   if (typeof header === 'string' && header.trim()) {
     return header.trim();
@@ -84,16 +83,20 @@ export function createApp(options: AppOptions = {}) {
   const app = express();
   const anthropic = options.anthropic ?? createAnthropicClient();
   const rateLimiter = options.rateLimiter ?? new LiveCallRateLimiter();
+  const byokRateLimiter = options.byokRateLimiter ?? createByokRateLimiter();
   const serverApiKey = options.serverApiKey ?? process.env.ANTHROPIC_API_KEY ?? '';
   const staticDir = options.staticDir ?? path.resolve(here, '../../../dist');
+  const nodeEnv = options.nodeEnv ?? process.env.NODE_ENV ?? 'development';
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  // Trust the Render proxy only in production so direct clients cannot rotate req.ip with X-Forwarded-For.
+  app.set('trust proxy', process.env.RENDER === 'true' || nodeEnv === 'production' ? 1 : false);
   app.use(helmet());
   app.use(
     cors({
+      methods: ['GET', 'POST', 'OPTIONS'],
       origin(origin, callback) {
-        if (!origin || allowedOrigins().includes(origin)) {
+        if (!origin || allowedOrigins(nodeEnv).includes(origin)) {
           callback(null, true);
           return;
         }
@@ -128,25 +131,30 @@ export function createApp(options: AppOptions = {}) {
       return;
     }
 
-    const byok = readByok(req);
-    const ip = clientIp(req);
-    let remainingHour: number | undefined;
-
-    if (!byok) {
-      const limit = rateLimiter.snapshot(ip);
-      remainingHour = limit.remainingHour;
-      if (!limit.allowed) {
-        res.status(429).json({
-          error: 'Demo live-AI limit reached for this hour. Stage 1 deterministic checks still run live—switch to Instant Demo Mode or enter your own Anthropic API key to run additional live audits.',
-          remainingLiveCallsHour: limit.remainingHour,
-        });
-        return;
-      }
+    const byokHeader = readByokHeader(req);
+    if (byokHeader && !BYOK_KEY_PATTERN.test(byokHeader)) {
+      res.status(400).json({ error: 'Invalid API key format.' });
+      return;
     }
 
+    const byok = byokHeader;
+    const ip = clientIp(req);
     const apiKey = byok ?? serverApiKey;
     if (!apiKey) {
       res.status(503).json({ error: 'Live AI is unavailable because no Anthropic API key is configured.' });
+      return;
+    }
+
+    const limiter = byok ? byokRateLimiter : rateLimiter;
+    const reserved = limiter.consume(ip);
+    if (!reserved.allowed) {
+      res.status(429).json({
+        error: byok
+          ? 'Bring-your-own-key live audit limit reached for this hour.'
+          : 'Demo live-AI limit reached for this hour. Stage 1 deterministic checks still run live—switch to Instant Demo Mode or enter your own Anthropic API key to run additional live audits.',
+        remainingLiveCallsHour: reserved.hourlyRemaining,
+        retryAfterSeconds: reserved.retryAfterSeconds,
+      });
       return;
     }
 
@@ -162,12 +170,7 @@ export function createApp(options: AppOptions = {}) {
         return;
       }
 
-      if (!byok) {
-        const consumed = rateLimiter.consume(ip);
-        remainingHour = consumed.remainingHour;
-      }
-
-      res.json(buildAuditResponse(request, haikuIssues, byok ? 'byok' : 'live-ai', remainingHour));
+      res.json(buildAuditResponse(request, haikuIssues, byok ? 'byok' : 'live-ai', reserved.hourlyRemaining));
     } catch {
       res.status(502).json({ error: 'Live AI audit failed. Stage 1 deterministic findings remain available in Instant Demo Mode.' });
     }
