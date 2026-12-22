@@ -61,7 +61,7 @@ export interface AppOptions {
 const BYOK_KEY_PATTERN = /^sk-ant-[A-Za-z0-9_-]{20,200}$/;
 
 function allowedOrigins(nodeEnv: string): string[] {
-  const origins = ['https://blocksense.onrender.com'];
+  const origins = ['https://blocksense-84ew.onrender.com'];
   if (nodeEnv !== 'production') {
     origins.push(
       'http://localhost:3000',

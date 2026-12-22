@@ -5,9 +5,9 @@
 [![License: GPL v2 or later](https://img.shields.io/badge/License-GPL--2.0--or--later-blue.svg)](LICENSE)
 [![PHP 8+](https://img.shields.io/badge/PHP-8%2B-777BB4.svg)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-React-3178C6.svg)](#)
-[![Live Sandbox](https://img.shields.io/badge/Live%20Sandbox-Try%20in%20Browser-00A32A.svg)](https://blocksense.onrender.com/)
+[![Live Sandbox](https://img.shields.io/badge/Live%20Sandbox-Try%20in%20Browser-00A32A.svg)](https://blocksense-84ew.onrender.com/)
 
-> **Try it in 10 seconds (no WordPress install needed):** [Launch the Live Web Sandbox →](https://blocksense.onrender.com/)  
+> **Try it in 10 seconds (no WordPress install needed):** [Launch the Live Web Sandbox →](https://blocksense-84ew.onrender.com/)  
 > Built as a monorepo with both a real **WordPress Gutenberg Editor plugin (`plugin/`)** and a **browser-based sandbox (`sandbox/`)** sharing the same deterministic block-audit philosophy.
 
 ## Why BlockSense
@@ -62,7 +62,7 @@ Diff Preview & One-Click Block Patch
 
 ### Option A: Live Web Sandbox (Zero Setup)
 
-Visit [https://blocksense.onrender.com/](https://blocksense.onrender.com/), pick *Blog Post*, *Landing Page*, or *WooCommerce Product*, inspect Stage 1 findings and demo patches, or click **Run Live AI Audit**.
+Visit [https://blocksense-84ew.onrender.com/](https://blocksense-84ew.onrender.com/), pick *Blog Post*, *Landing Page*, or *WooCommerce Product*, inspect Stage 1 findings and demo patches, or click **Run Live AI Audit**.
 
 ### Option B: Run Sandbox Locally
 
