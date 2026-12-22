@@ -5,6 +5,7 @@ import { makeIssue, nearbyAlt } from './issue.js';
 
 const WEAK_ALT = /^(image|photo|picture|img|untitled|screenshot|graphic|icon)$/i;
 const FILENAME_ALT = /\.(png|jpe?g|gif|webp|svg)$/i;
+const CAMERA_ALT = /^(img|dsc|pxl|photo)[_-]?\d+/i;
 
 export function collectImageRules(blocks: ParsedBlock[]): AuditIssue[] {
   const issues: AuditIssue[] = [];
@@ -46,7 +47,7 @@ export function collectImageRules(blocks: ParsedBlock[]): AuditIssue[] {
         );
         return;
       }
-      if (WEAK_ALT.test(alt) || FILENAME_ALT.test(alt) || alt.length < 4) {
+      if (WEAK_ALT.test(alt) || FILENAME_ALT.test(alt) || CAMERA_ALT.test(alt) || alt.length < 4) {
         issues.push(
           makeIssue(
             block,
