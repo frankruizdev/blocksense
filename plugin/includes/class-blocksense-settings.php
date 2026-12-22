@@ -137,36 +137,52 @@ class BlockSense_Settings {
 	}
 
 	/**
-	 * Encrypt a secret with the site salt.
+	 * Derive the encryption key from the site salt.
+	 *
+	 * @return string
+	 */
+	private function encryption_key() {
+		return hash_hkdf( 'sha256', wp_salt( 'auth' ), 32, 'blocksense-anthropic-key' );
+	}
+
+	/**
+	 * Encrypt a secret with AES-256-GCM.
 	 *
 	 * @param string $plain Plain text.
 	 * @return string
 	 */
 	public function encrypt( $plain ) {
-		$key    = hash( 'sha256', wp_salt( 'auth' ), true );
-		$iv     = random_bytes( 16 );
-		$cipher = openssl_encrypt( $plain, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv );
-		if ( false === $cipher ) {
+		$key    = $this->encryption_key();
+		$iv     = random_bytes( 12 );
+		$tag    = '';
+		$cipher = openssl_encrypt( $plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, '', 16 );
+		if ( false === $cipher || 16 !== strlen( $tag ) ) {
 			return '';
 		}
-		return base64_encode( $iv . $cipher );
+		return 'v2:' . base64_encode( $iv . $tag . $cipher );
 	}
 
 	/**
-	 * Decrypt a stored secret.
+	 * Decrypt a stored secret. Returns an empty string if authentication fails.
 	 *
 	 * @param string $encoded Encoded payload.
 	 * @return string
 	 */
 	public function decrypt( $encoded ) {
-		$raw = base64_decode( $encoded, true );
-		if ( false === $raw || strlen( $raw ) < 17 ) {
+		if ( ! is_string( $encoded ) || 0 !== strpos( $encoded, 'v2:' ) ) {
 			return '';
 		}
-		$key    = hash( 'sha256', wp_salt( 'auth' ), true );
-		$iv     = substr( $raw, 0, 16 );
-		$cipher = substr( $raw, 16 );
-		$plain  = openssl_decrypt( $cipher, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv );
+
+		$raw = base64_decode( substr( $encoded, 3 ), true );
+		if ( false === $raw || strlen( $raw ) < 28 ) {
+			return '';
+		}
+
+		$key    = $this->encryption_key();
+		$iv     = substr( $raw, 0, 12 );
+		$tag    = substr( $raw, 12, 16 );
+		$cipher = substr( $raw, 28 );
+		$plain  = openssl_decrypt( $cipher, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag );
 		return false === $plain ? '' : $plain;
 	}
 }
