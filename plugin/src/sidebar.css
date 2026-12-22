@@ -1,0 +1,33 @@
+.blocksense-sidebar {
+  --bs-ink: #1e1e1e;
+  --bs-muted: #50575e;
+  --bs-blue: #3858e9;
+  --bs-border: #dddddf;
+  --bs-error-bg: #fcecec;
+  --bs-error-fg: #b32d2e;
+  --bs-warn-bg: #fef6e7;
+  --bs-warn-fg: #8a5300;
+  --bs-pass-bg: #edfaef;
+  --bs-pass-fg: #0a662e;
+  color: var(--bs-ink);
+  font-variant-numeric: tabular-nums;
+}
+.blocksense-sidebar .bs-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 12px; }
+.blocksense-sidebar .bs-stat { border-radius: 4px; padding: 8px 4px; text-align: center; font-size: 12px; }
+.blocksense-sidebar .bs-stat strong { display: block; font-size: 18px; }
+.blocksense-sidebar .bs-errors { background: var(--bs-error-bg); color: var(--bs-error-fg); }
+.blocksense-sidebar .bs-warnings { background: var(--bs-warn-bg); color: var(--bs-warn-fg); }
+.blocksense-sidebar .bs-passed { background: var(--bs-pass-bg); color: var(--bs-pass-fg); }
+.blocksense-sidebar .bs-card { border: 1px solid var(--bs-border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.blocksense-sidebar .bs-diff {
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  font-size: 11px;
+  background: #f8f9fa;
+  padding: 6px;
+  white-space: pre-wrap;
+}
+.blocksense-sidebar .bs-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.blocksense-sidebar .bs-actions .components-button { min-height: 36px; }
