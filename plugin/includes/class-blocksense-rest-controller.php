@@ -36,16 +36,25 @@ class BlockSense_REST_Controller {
 	private $provider;
 
 	/**
+	 * Live AI rate limiter.
+	 *
+	 * @var BlockSense_Live_Limit
+	 */
+	private $live_limit;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param BlockSense_Auditor             $auditor  Auditor.
-	 * @param BlockSense_Patcher             $patcher  Patcher.
-	 * @param BlockSense_Provider_Interface  $provider Provider.
+	 * @param BlockSense_Auditor             $auditor    Auditor.
+	 * @param BlockSense_Patcher             $patcher    Patcher.
+	 * @param BlockSense_Provider_Interface  $provider   Provider.
+	 * @param BlockSense_Live_Limit|null     $live_limit Optional live limiter.
 	 */
-	public function __construct( $auditor, $patcher, $provider ) {
-		$this->auditor  = $auditor;
-		$this->patcher  = $patcher;
-		$this->provider = $provider;
+	public function __construct( $auditor, $patcher, $provider, $live_limit = null ) {
+		$this->auditor    = $auditor;
+		$this->patcher    = $patcher;
+		$this->provider   = $provider;
+		$this->live_limit = $live_limit ? $live_limit : new BlockSense_Live_Limit();
 	}
 
 	/**
@@ -111,6 +120,10 @@ class BlockSense_REST_Controller {
 		$result = $this->auditor->audit( $markup, 'demo' === $mode ? 'demo' : 'live-ai' );
 
 		if ( 'live-ai' === $mode && $this->provider->is_available() ) {
+			$reserved = $this->live_limit->reserve();
+			if ( is_wp_error( $reserved ) ) {
+				return $reserved;
+			}
 			$generated = $this->provider->generate_issues( $markup, $result['issues'] );
 			if ( is_wp_error( $generated ) ) {
 				return $generated;

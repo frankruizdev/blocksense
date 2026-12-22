@@ -30,6 +30,7 @@ require_once BLOCKSENSE_PLUGIN_DIR . 'includes/class-blocksense-auditor.php';
 require_once BLOCKSENSE_PLUGIN_DIR . 'includes/interface-blocksense-provider.php';
 require_once BLOCKSENSE_PLUGIN_DIR . 'includes/class-blocksense-settings.php';
 require_once BLOCKSENSE_PLUGIN_DIR . 'includes/class-blocksense-anthropic-provider.php';
+require_once BLOCKSENSE_PLUGIN_DIR . 'includes/class-blocksense-live-limit.php';
 require_once BLOCKSENSE_PLUGIN_DIR . 'includes/class-blocksense-rest-controller.php';
 
 /**
