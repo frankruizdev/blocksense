@@ -6,6 +6,7 @@ interface CanvasProps {
   markup: string;
   title: string;
   category: string;
+  presetLabel: string;
   selectedIndex: number | null;
   issues: AuditIssue[];
   view: 'visual' | 'markup';
@@ -17,6 +18,7 @@ export function Canvas({
   markup,
   title,
   category,
+  presetLabel,
   selectedIndex,
   issues,
   view,
@@ -57,6 +59,7 @@ export function Canvas({
           onSelect={onSelect}
           titleFallback={title}
           category={category}
+          presetLabel={presetLabel}
         />
       ))}
     </article>
@@ -70,6 +73,7 @@ function BlockCard({
   onSelect,
   titleFallback,
   category,
+  presetLabel,
 }: {
   block: ParsedBlock;
   selected: boolean;
@@ -77,6 +81,7 @@ function BlockCard({
   onSelect: (index: number) => void;
   titleFallback: string;
   category: string;
+  presetLabel: string;
 }) {
   const severityClass = selected && issue?.severity === 'error'
     ? 'selected-error'
@@ -102,7 +107,7 @@ function BlockCard({
       {isTitle ? (
         <>
           <h2 className="post-title">{text || titleFallback}</h2>
-          <p className="post-meta">Post · Blog Post Preset · Category: {category} · core/post-title (H1)</p>
+          <p className="post-meta">Post · {presetLabel} Preset · Category: {category} · core/post-title (H1)</p>
         </>
       ) : null}
       {!isTitle && block.name === 'core/heading' && level ? (
@@ -118,14 +123,34 @@ function BlockCard({
           {caption(block.innerHTML) ? <figcaption>{caption(block.innerHTML)}</figcaption> : null}
         </figure>
       ) : null}
-      {block.name === 'core/group' || block.name === 'core/columns' ? (
+      {block.innerBlocks.length > 0 ? (
         <div className="nested-crumbs mono">
           {flattenBlocks([block]).map((item) => item.name.replace('core/', '')).join(' › ')}
           {` (depth ${Math.max(...flattenBlocks([block]).map((item) => item.depth))})`}
         </div>
       ) : null}
+      {block.innerBlocks.map((child) => (
+        <NestedBlock key={child.index} block={child} />
+      ))}
       {block.name === 'core/buttons' ? <p>{text || 'Button'}</p> : null}
     </section>
+  );
+}
+
+function NestedBlock({ block }: { block: ParsedBlock }) {
+  const level = headingLevel(block);
+  const text = textContent(block.innerHTML);
+  return (
+    <div className="nested-block">
+      {block.name === 'core/heading' && level ? createHeading(level, text) : null}
+      {block.name === 'core/paragraph' && text ? <p>{text}</p> : null}
+      {block.name === 'core/image' ? (
+        <figure>
+          <img src={imageSrc(block.innerHTML)} alt={imageAltAttr(block.innerHTML)} />
+        </figure>
+      ) : null}
+      {block.innerBlocks.map((child) => <NestedBlock key={child.index} block={child} />)}
+    </div>
   );
 }
 
