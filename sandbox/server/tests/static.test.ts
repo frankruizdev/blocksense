@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,13 +35,30 @@ describe('static sandbox assets', () => {
 
   it('serves index.html from the default resolver when dist exists', async () => {
     const staticDir = resolveStaticDir();
+    const indexPath = path.join(staticDir, 'index.html');
+    const appPath = path.join(staticDir, 'app.js');
+    const previousIndex = existsSync(indexPath) ? readFileSync(indexPath) : null;
+    const previousApp = existsSync(appPath) ? readFileSync(appPath) : null;
     writeFixtureDist(staticDir);
-    await withServer({}, async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/`);
-      const body = await response.text();
-      expect(response.status).toBe(200);
-      expect(body).toContain('BlockSense');
-    });
+    try {
+      await withServer({}, async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/`);
+        const body = await response.text();
+        expect(response.status).toBe(200);
+        expect(body).toContain('BlockSense');
+      });
+    } finally {
+      if (previousIndex) {
+        writeFileSync(indexPath, previousIndex);
+      } else if (existsSync(indexPath)) {
+        rmSync(indexPath);
+      }
+      if (previousApp) {
+        writeFileSync(appPath, previousApp);
+      } else if (existsSync(appPath)) {
+        rmSync(appPath);
+      }
+    }
   });
 
   it('serves static assets even when Origin is not on the api allowlist', async () => {
