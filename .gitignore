@@ -35,6 +35,9 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 
+# Vite
+.vite/
+
 # PHPUnit
 .phpunit.result.cache
 .phpunit.cache/
