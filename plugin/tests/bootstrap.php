@@ -15,6 +15,15 @@ $GLOBALS['blocksense_test_caps']    = array(
 $GLOBALS['blocksense_test_nonce_ok'] = true;
 $GLOBALS['blocksense_http_mock']     = null;
 $GLOBALS['blocksense_http_calls']    = 0;
+$GLOBALS['blocksense_test_transients'] = array();
+$GLOBALS['blocksense_test_user_id']    = 1;
+
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
+	define( 'HOUR_IN_SECONDS', 3600 );
+}
+if ( ! defined( 'DAY_IN_SECONDS' ) ) {
+	define( 'DAY_IN_SECONDS', 86400 );
+}
 
 class WP_Error {
 	public $code;
@@ -121,6 +130,20 @@ function add_option( $key, $value ) {
 	return true;
 }
 
+function get_transient( $key ) {
+	return array_key_exists( $key, $GLOBALS['blocksense_test_transients'] ) ? $GLOBALS['blocksense_test_transients'][ $key ] : false;
+}
+
+function set_transient( $key, $value, $ttl ) {
+	unset( $ttl );
+	$GLOBALS['blocksense_test_transients'][ $key ] = $value;
+	return true;
+}
+
+function get_current_user_id() {
+	return (int) $GLOBALS['blocksense_test_user_id'];
+}
+
 function wp_salt( $scheme = 'auth' ) {
 	unset( $scheme );
 	return 'blocksense-test-salt';
@@ -192,6 +215,7 @@ require_once dirname( __DIR__ ) . '/includes/class-blocksense-auditor.php';
 require_once dirname( __DIR__ ) . '/includes/interface-blocksense-provider.php';
 require_once dirname( __DIR__ ) . '/includes/class-blocksense-settings.php';
 require_once dirname( __DIR__ ) . '/includes/class-blocksense-anthropic-provider.php';
+require_once dirname( __DIR__ ) . '/includes/class-blocksense-live-limit.php';
 require_once dirname( __DIR__ ) . '/includes/class-blocksense-rest-controller.php';
 
 function blocksense_assert( $condition, $message ) {
