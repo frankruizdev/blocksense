@@ -9,6 +9,7 @@ interface InspectorProps {
   checks: RuleCheck[];
   issues: AuditIssue[];
   selectedIndex: number | null;
+  selectedIssueId: string | null;
   expandedId: string | null;
   dismissed: Set<string>;
   applied: Set<string>;
@@ -17,7 +18,7 @@ interface InspectorProps {
   live: boolean;
   onSeverity: (value: 'all' | IssueSeverity) => void;
   onCategory: (value: 'all' | IssueCategory) => void;
-  onLocate: (index: number) => void;
+  onLocate: (index: number, issueId?: string) => void;
   onExpand: (id: string | null) => void;
   onApply: (issue: AuditIssue) => void;
   onApplyAll: () => void;
@@ -35,7 +36,8 @@ export function Inspector(props: InspectorProps) {
   const visible1 = stage1.filter((issue) => matches(issue, props));
   const visible2 = stage2.filter((issue) => matches(issue, props));
   const passed = passedCount(props.checks);
-  const selected = stage1.find((issue) => issue.blockIndex === props.selectedIndex);
+  const selected = stage1.find((issue) => issue.id === props.selectedIssueId)
+    ?? stage1.find((issue) => issue.blockIndex === props.selectedIndex);
 
   return (
     <aside
@@ -84,14 +86,14 @@ export function Inspector(props: InspectorProps) {
       <div className="section-label"><h3>{COPY.stage1}</h3><span>Pure TS · $0</span></div>
       {visible1.length === 0 ? <p>{COPY.cleanDocument}</p> : null}
       {visible1.map((issue) => (
-        <div key={issue.id} className={`finding ${props.selectedIndex === issue.blockIndex ? 'active' : ''}`}>
+        <div key={issue.id} className={`finding ${props.selectedIssueId === issue.id ? 'active' : ''}`}>
           <div>
             <span className={`sev ${issue.severity}`}>{issue.severity === 'info' ? 'Suggestion' : issue.severity}</span>
             <h3>{issue.title}</h3>
             <p>Block {issue.blockIndex} · {issue.blockName}</p>
           </div>
-          <button type="button" className="btn" onClick={() => props.onLocate(issue.blockIndex)}>
-            {props.selectedIndex === issue.blockIndex ? COPY.selected : COPY.locate}
+          <button type="button" className="btn" onClick={() => props.onLocate(issue.blockIndex, issue.id)}>
+            {props.selectedIssueId === issue.id ? COPY.selected : COPY.locate}
           </button>
         </div>
       ))}

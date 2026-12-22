@@ -16,6 +16,7 @@ export default function App() {
   const [markup, setMarkup] = useState(preset.markup);
   const [view, setView] = useState<'visual' | 'markup'>('visual');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(3);
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>('missing-alt-3');
   const drawerButtonRef = useRef<HTMLButtonElement | null>(null);
   const [mode, setMode] = useState<AuditSummary['mode']>('demo');
   const [liveIssues, setLiveIssues] = useState<AuditIssue[] | null>(null);
@@ -55,6 +56,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const drawer = document.getElementById('blocksense-sidebar');
+    const focusable = drawer?.querySelector<HTMLElement>('button, [href], select, textarea, input');
+    focusable?.focus();
+  }, [drawerOpen]);
+
   function loadPreset(id: PresetId) {
     const next = getPreset(id);
     setPresetId(id);
@@ -64,13 +72,16 @@ export default function App() {
     setApplied(new Set());
     setDismissed(new Set());
     setHistory([]);
-    setSelectedIndex(runStage1(next.markup).issues[0]?.blockIndex ?? null);
+    const firstIssue = runStage1(next.markup).issues[0];
+    setSelectedIndex(firstIssue?.blockIndex ?? null);
+    setSelectedIssueId(firstIssue?.id ?? null);
     setBanner('');
     setStatus(`Loaded ${next.label} in Instant Demo Mode.`);
   }
 
-  function locate(index: number) {
+  function locate(index: number, issueId?: string) {
     setSelectedIndex(index);
+    setSelectedIssueId(issueId ?? stage1.issues.find((issue) => issue.blockIndex === index)?.id ?? null);
     setMobileTab('editor');
     setDrawerOpen(false);
     window.setTimeout(() => {
@@ -238,6 +249,7 @@ export default function App() {
           checks={stage1.checks}
           issues={issues}
           selectedIndex={selectedIndex}
+          selectedIssueId={selectedIssueId}
           expandedId={expandedId}
           dismissed={dismissed}
           applied={applied}
