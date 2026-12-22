@@ -5,6 +5,7 @@ vendor/
 # Build output
 dist/
 dist-server/
+sandbox/server/dist/
 build/
 sandbox/dist/
 sandbox/client/dist/
