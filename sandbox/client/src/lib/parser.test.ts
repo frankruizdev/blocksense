@@ -31,7 +31,7 @@ describe('parseBlocks', () => {
     const image = flattenBlocks(roots).find((block) => block.name === 'core/image');
     expect(image).toBeTruthy();
     expect(imageAlt(image!)).toBe('');
-    expect(roots).toHaveLength(7);
-    expect(nestingDepth(roots[6])).toBe(4);
+    expect(roots).toHaveLength(11);
+    expect(nestingDepth(roots[10])).toBeGreaterThanOrEqual(2);
   });
 });

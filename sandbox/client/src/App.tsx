@@ -232,7 +232,7 @@ export default function App() {
         <main className={`canvas-pane ${mobileTab === 'editor' ? 'active' : ''}`}>
           <Canvas
             markup={markup}
-            title={preset.title}
+            title={preset.postTitle}
             category={preset.category}
             presetLabel={preset.label}
             selectedIndex={selectedIndex}

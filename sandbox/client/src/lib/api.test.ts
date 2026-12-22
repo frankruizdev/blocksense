@@ -28,6 +28,6 @@ describe('live audit client', () => {
     const result = await auditMarkup({ markup: getPreset('blog-post').markup, mode: 'demo', presetId: 'blog-post' });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(result.summary.mode).toBe('demo');
-    expect(result.summary.blockCount).toBe(7);
+    expect(result.summary.blockCount).toBe(11);
   });
 });
