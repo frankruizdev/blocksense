@@ -120,7 +120,7 @@ function BlockCard({
       {block.name === 'core/paragraph' && text ? <p>{text}</p> : null}
       {block.name === 'core/image' ? (
         <figure>
-          <img src={imageSrc(block.innerHTML)} alt={imageAltAttr(block.innerHTML)} />
+          <img src={imageSrc(block.innerHTML)} alt={imageAltAttr(block.innerHTML)} onError={fallbackImage} />
           {caption(block.innerHTML) ? <figcaption>{caption(block.innerHTML)}</figcaption> : null}
         </figure>
       ) : null}
@@ -147,7 +147,7 @@ function NestedBlock({ block }: { block: ParsedBlock }) {
       {block.name === 'core/paragraph' && text ? <p>{text}</p> : null}
       {block.name === 'core/image' ? (
         <figure>
-          <img src={imageSrc(block.innerHTML)} alt={imageAltAttr(block.innerHTML)} />
+          <img src={imageSrc(block.innerHTML)} alt={imageAltAttr(block.innerHTML)} onError={fallbackImage} />
         </figure>
       ) : null}
       {block.innerBlocks.map((child) => <NestedBlock key={child.index} block={child} />)}
@@ -162,6 +162,11 @@ function createHeading(level: number, text: string) {
 
 function imageSrc(html: string): string {
   return html.match(/<img\b[^>]*\bsrc=(["'])(.*?)\1/i)?.[2] ?? '/pattern-grid.svg';
+}
+
+function fallbackImage(event: { currentTarget: HTMLImageElement }) {
+  if (event.currentTarget.src.endsWith('/pattern-grid.svg')) return;
+  event.currentTarget.src = '/pattern-grid.svg';
 }
 
 function imageAltAttr(html: string): string {

@@ -15,8 +15,8 @@ export default function App() {
   const preset = getPreset(presetId);
   const [markup, setMarkup] = useState(preset.markup);
   const [view, setView] = useState<'visual' | 'markup'>('visual');
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(3);
-  const [selectedIssueId, setSelectedIssueId] = useState<string | null>('missing-alt-3');
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(() => runStage1(preset.markup).issues[0]?.blockIndex ?? null);
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(() => runStage1(preset.markup).issues[0]?.id ?? null);
   const drawerButtonRef = useRef<HTMLButtonElement | null>(null);
   const [mode, setMode] = useState<AuditSummary['mode']>('demo');
   const [liveIssues, setLiveIssues] = useState<AuditIssue[] | null>(null);

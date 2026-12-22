@@ -115,7 +115,14 @@ export function createApp(options: AppOptions = {}) {
   app.disable('x-powered-by');
   // Trust the Render proxy only in production so direct clients cannot rotate req.ip with X-Forwarded-For.
   app.set('trust proxy', process.env.RENDER === 'true' || nodeEnv === 'production' ? 1 : false);
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        imgSrc: ["'self'", 'data:', 'https:'],
+      },
+    },
+  }));
   app.use('/api', (req, res, next) => {
     cors({
       methods: ['GET', 'POST', 'OPTIONS'],
