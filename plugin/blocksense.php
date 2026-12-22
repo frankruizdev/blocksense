@@ -91,6 +91,16 @@ function blocksense_enqueue_editor_assets() {
 		true
 	);
 
+	$style = BLOCKSENSE_PLUGIN_DIR . 'build/index.css';
+	if ( file_exists( $style ) ) {
+		wp_enqueue_style(
+			'blocksense-sidebar',
+			plugins_url( 'build/index.css', BLOCKSENSE_PLUGIN_FILE ),
+			array(),
+			$asset['version']
+		);
+	}
+
 	wp_localize_script(
 		'blocksense-sidebar',
 		'blockSenseSettings',
