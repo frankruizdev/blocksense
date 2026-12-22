@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build output
+dist/
+dist-server/
+sandbox/server/dist/
+build/
+sandbox/dist/
+sandbox/client/dist/
+plugin/build/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Logs and coverage
+logs/
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# TypeScript
+*.tsbuildinfo
+
+# Vite
+.vite/
+
+# PHPUnit
+.phpunit.result.cache
+.phpunit.cache/
