@@ -52,7 +52,12 @@ export class LiveCallRateLimiter {
     hits.push(timestamp);
     this.ipHits.set(ip, hits);
     this.dayCount += 1;
-    return this.snapshot(ip);
+    const next = this.snapshot(ip);
+    return {
+      allowed: true,
+      remainingHour: next.remainingHour,
+      remainingDay: next.remainingDay,
+    };
   }
 
   remainingDay(): number {
