@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: blocksense
+    runtime: node
+    plan: free
+    rootDir: sandbox
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: ANTHROPIC_API_KEY
+        sync: false
