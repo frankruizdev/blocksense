@@ -21,6 +21,10 @@ interface OpenComment {
 
 const BLOCK_NAME = /^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/;
 
+function normalizeBlockName(name: string): string {
+  return name.includes('/') ? name : `core/${name}`;
+}
+
 function skipWhitespace(source: string, index: number): number {
   while (index < source.length && /\s/.test(source[index] ?? '')) {
     index += 1;
@@ -97,10 +101,11 @@ function readComment(source: string, start: number): OpenComment | { closing: st
   while (i < source.length && /[a-z0-9/-]/.test(source[i] ?? '')) {
     i += 1;
   }
-  const name = source.slice(nameStart, i);
-  if (!BLOCK_NAME.test(name)) {
+  const rawName = source.slice(nameStart, i);
+  if (!BLOCK_NAME.test(rawName)) {
     return null;
   }
+  const name = normalizeBlockName(rawName);
 
   i = skipWhitespace(source, i);
 
