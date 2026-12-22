@@ -1,7 +1,8 @@
-const apiFetch = vi.fn(async ({ path }: { path: string }) => {
+const apiFetch = vi.fn(async ({ path, data }: { path: string; data?: { mode?: string } }) => {
   if (path.endsWith('/audit')) {
+    const mode = data?.mode === 'live-ai' ? 'live-ai' : 'demo';
     return {
-      summary: { score: 70, blockCount: 2, errorCount: 1, warningCount: 0, infoCount: 0, mode: 'live-ai' },
+      summary: { score: 70, blockCount: 2, errorCount: 1, warningCount: 0, infoCount: 0, mode },
       issues: [{
         id: 'missing-alt-2',
         blockIndex: 2,
@@ -14,7 +15,7 @@ const apiFetch = vi.fn(async ({ path }: { path: string }) => {
         originalMarkup: '<!-- wp:image -->\n<figure><img src="x.jpg" alt=""/></figure>\n<!-- /wp:image -->',
         patchedMarkup: '<!-- wp:image -->\n<figure><img src="x.jpg" alt="Product photo"/></figure>\n<!-- /wp:image -->',
         autoFixable: true,
-        source: 'claude-haiku',
+        source: mode === 'live-ai' ? 'claude-haiku' : 'deterministic',
       }],
       patchedDocument: 'patched',
     };

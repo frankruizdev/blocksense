@@ -1,7 +1,7 @@
 import { useState } from '@wordpress/element';
 import { Button, Notice, PanelBody, Spinner } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { auditBlocks, isAuditResponse } from './api';
+import { auditBlocks, isAuditResponse, type AuditMode } from './api';
 import { applyLocalPatch, replaceBlockMarkup, serializeEditorBlocks } from './patch';
 import type { AuditIssue, AuditResponse } from './types';
 import './sidebar.css';
@@ -18,12 +18,12 @@ export function BlockSenseSidebar() {
   const [status, setStatus] = useState('');
   const [history, setHistory] = useState<string[]>([]);
 
-  async function runAudit() {
+  async function runAudit(mode: AuditMode = 'demo') {
     setLoading(true);
     setError('');
     try {
       const markup = serializeEditorBlocks(blocks);
-      const response = await auditBlocks(markup);
+      const response = await auditBlocks(markup, mode);
       if (!isAuditResponse(response)) {
         setError('The AI response did not pass block-patch schema validation, so nothing was changed. Stage 1 deterministic findings remain active.');
         return;
@@ -65,8 +65,11 @@ export function BlockSenseSidebar() {
     <div className="blocksense-sidebar">
       <PanelBody title="BlockSense" initialOpen>
         <p>Audit the current post and apply diffable block patches.</p>
-        <Button variant="primary" onClick={runAudit} disabled={loading}>
+        <Button variant="primary" onClick={() => runAudit('demo')} disabled={loading}>
           {loading ? 'Auditing blocks…' : 'Run Audit'}
+        </Button>
+        <Button variant="secondary" onClick={() => runAudit('live-ai')} disabled={loading}>
+          Run Live AI Audit
         </Button>
         {loading ? <Spinner /> : null}
         {error ? <Notice status="error" isDismissible={false}>{error}</Notice> : null}

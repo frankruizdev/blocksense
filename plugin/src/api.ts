@@ -1,11 +1,13 @@
 import apiFetch from '@wordpress/api-fetch';
 import type { AuditResponse, PatchApplyResponse } from './types';
 
-export async function auditBlocks(markup: string): Promise<AuditResponse> {
+export type AuditMode = 'demo' | 'live-ai';
+
+export async function auditBlocks(markup: string, mode: AuditMode = 'demo'): Promise<AuditResponse> {
   return apiFetch<AuditResponse>({
     path: '/blocksense/v1/audit',
     method: 'POST',
-    data: { markup, mode: 'live-ai' },
+    data: { markup, mode },
   });
 }
 
