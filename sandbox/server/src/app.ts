@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
@@ -24,6 +25,29 @@ import { clientIp } from './client-ip.js';
 import { createByokRateLimiter, LiveCallRateLimiter } from './rate-limit.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+export function resolveStaticDir(startDir = here): string {
+  let dir = startDir;
+  while (true) {
+    const packagePath = path.join(dir, 'package.json');
+    if (existsSync(packagePath)) {
+      try {
+        const parsed = JSON.parse(readFileSync(packagePath, 'utf8')) as { name?: string };
+        if (parsed.name === 'blocksense-sandbox') {
+          return path.join(dir, 'dist');
+        }
+      } catch {
+        // Keep walking if a parent package.json cannot be parsed.
+      }
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      break;
+    }
+    dir = parent;
+  }
+  return path.resolve(startDir, '../../dist');
+}
 
 export interface AppOptions {
   anthropic?: AnthropicClient;
@@ -85,14 +109,14 @@ export function createApp(options: AppOptions = {}) {
   const rateLimiter = options.rateLimiter ?? new LiveCallRateLimiter();
   const byokRateLimiter = options.byokRateLimiter ?? createByokRateLimiter();
   const serverApiKey = options.serverApiKey ?? process.env.ANTHROPIC_API_KEY ?? '';
-  const staticDir = options.staticDir ?? path.resolve(here, '../../../dist');
+  const staticDir = options.staticDir ?? resolveStaticDir();
   const nodeEnv = options.nodeEnv ?? process.env.NODE_ENV ?? 'development';
 
   app.disable('x-powered-by');
   // Trust the Render proxy only in production so direct clients cannot rotate req.ip with X-Forwarded-For.
   app.set('trust proxy', process.env.RENDER === 'true' || nodeEnv === 'production' ? 1 : false);
   app.use(helmet());
-  app.use(
+  app.use('/api', (req, res, next) => {
     cors({
       methods: ['GET', 'POST', 'OPTIONS'],
       origin(origin, callback) {
@@ -100,10 +124,19 @@ export function createApp(options: AppOptions = {}) {
           callback(null, true);
           return;
         }
+        try {
+          if (new URL(origin).host === req.get('host')) {
+            callback(null, true);
+            return;
+          }
+        } catch {
+          callback(new Error('Origin not allowed'));
+          return;
+        }
         callback(new Error('Origin not allowed'));
       },
-    }),
-  );
+    })(req, res, next);
+  });
   app.use(express.json({ limit: '32kb' }));
 
   app.get('/api/health', (_req, res) => {
