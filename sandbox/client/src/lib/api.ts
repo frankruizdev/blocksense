@@ -44,6 +44,9 @@ export async function auditMarkup(
   try {
     payload = await response.json();
   } catch {
+    if (!response.ok) {
+      throw new AuditClientError('Live audit failed.', response.status, 'server');
+    }
     throw new AuditClientError('The AI response did not pass block-patch schema validation.', response.status, 'invalid-schema');
   }
 

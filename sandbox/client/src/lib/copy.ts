@@ -25,6 +25,7 @@ export const COPY = {
   allApplied: 'All suggested patches applied. Your block markup is clean and valid.',
   rateLimit: 'Demo live-AI limit reached for this hour. Stage 1 deterministic checks still run live—switch to Instant Demo Mode or enter your own Anthropic API key to run additional live audits.',
   invalidSchema: 'The AI response did not pass block-patch schema validation, so nothing was changed. Stage 1 deterministic findings remain active.',
+  liveFailed: 'The live audit proxy is unavailable. Stage 1 deterministic findings remain active. Switch to Instant Demo Mode or try again later.',
   applyPatch: 'Apply Patch',
   applyAll: 'Apply All Safe Patches',
   dismiss: 'Dismiss',
