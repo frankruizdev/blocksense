@@ -26,20 +26,21 @@ export function Canvas({
   onSelect,
 }: CanvasProps) {
   const roots = parseBlocks(markup);
-  if (!markup.trim()) {
-    return <p className="empty-editor">{COPY.emptyEditor}</p>;
-  }
-  if (view === 'markup') {
+  const empty = !markup.trim();
+  if (view === 'markup' || empty) {
     return (
-      <label>
-        <span className="visually-hidden">Gutenberg block markup</span>
-        <textarea
-          className="markup-editor"
-          value={markup}
-          onChange={(event) => onMarkupChange(event.target.value)}
-          spellCheck={false}
-        />
-      </label>
+      <div className="markup-pane">
+        {empty ? <p className="empty-editor">{COPY.emptyEditor}</p> : null}
+        <label>
+          <span className="visually-hidden">Gutenberg block markup</span>
+          <textarea
+            className="markup-editor"
+            value={markup}
+            onChange={(event) => onMarkupChange(event.target.value)}
+            spellCheck={false}
+          />
+        </label>
+      </div>
     );
   }
 

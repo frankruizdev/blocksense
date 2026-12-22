@@ -68,6 +68,8 @@
 .nested-crumbs { font-size: 12px; color: var(--ink-muted); margin-bottom: 8px; }
 .nested-block { margin-top: 8px; }
 .nested-block h2, .nested-block h3 { font-size: 20px; }
+.markup-pane { display: flex; flex-direction: column; gap: 12px; }
+.empty-editor { margin: 0; color: var(--ink-secondary); font-size: 14px; }
 .markup-editor {
   width: 100%; min-height: 520px; border: 1px solid var(--border-input); border-radius: var(--radius-sm);
   padding: 12px; font-size: 12px; line-height: 1.5; resize: vertical; background: #fff;
@@ -141,7 +143,18 @@
   .top-actions { max-width: 100%; }
 }
 @media (max-width: 767px) {
-  .topbar { min-height: 60px; }
+  .topbar {
+    min-height: 60px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .brand { flex: 1 1 auto; min-width: 0; }
+  .brand h1 { flex: 0 0 auto; white-space: nowrap; }
+  .top-actions { flex: 1 1 auto; min-width: 0; gap: 6px; }
+  .top-actions .badge { display: none; }
+  .mode-pill { flex: 0 0 auto; }
   .workspace { display: block; }
   .canvas-pane, .sidebar { display: none; }
   .canvas-pane.active, .sidebar.mobile-open { display: block; position: static; width: auto; border: 0; }
@@ -153,4 +166,14 @@
   .paper { padding: 18px 14px 24px; }
   .post-title { font-size: 28px; }
   .hide-mobile { display: none; }
+  .preset-row { padding: 8px 10px; }
+  .preset-row select { min-width: 0; }
+  .finding, .patch-card, .diff-line, .block-pill { min-width: 0; overflow-wrap: anywhere; }
+  .subbar { flex-wrap: wrap; padding: 6px 10px; }
+}
+
+@media (max-width: 379px) {
+  .topbar { padding: 8px; }
+  .top-actions .btn { padding: 0 8px; font-size: 12px; }
+  .mode-pill { padding: 4px 6px; font-size: 11px; }
 }

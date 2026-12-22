@@ -16,6 +16,7 @@ interface InspectorProps {
   severityFilter: 'all' | IssueSeverity;
   categoryFilter: 'all' | IssueCategory;
   live: boolean;
+  empty?: boolean;
   onSeverity: (value: 'all' | IssueSeverity) => void;
   onCategory: (value: 'all' | IssueCategory) => void;
   onLocate: (index: number, issueId?: string) => void;
@@ -35,7 +36,11 @@ export function Inspector(props: InspectorProps) {
   const stage2 = props.issues.filter((issue) => issue.source === 'claude-haiku');
   const visible1 = stage1.filter((issue) => matches(issue, props));
   const visible2 = stage2.filter((issue) => matches(issue, props));
-  const passed = passedCount(props.checks);
+  const passed = props.empty ? 0 : passedCount(props.checks);
+  const errorCount = props.empty ? 0 : props.summary.errorCount;
+  const warningCount = props.empty ? 0 : props.summary.warningCount;
+  const hasStage1 = stage1.length > 0;
+  const filtersActive = props.severityFilter !== 'all' || props.categoryFilter !== 'all';
   const selected = stage1.find((issue) => issue.id === props.selectedIssueId)
     ?? stage1.find((issue) => issue.blockIndex === props.selectedIndex);
 
@@ -54,12 +59,12 @@ export function Inspector(props: InspectorProps) {
         </div>
       </div>
       <div className="summary tabular">
-        <div className="stat errors"><strong>{props.summary.errorCount}</strong>Errors</div>
-        <div className="stat warnings"><strong>{props.summary.warningCount}</strong>Warnings</div>
+        <div className="stat errors"><strong>{errorCount}</strong>Errors</div>
+        <div className="stat warnings"><strong>{warningCount}</strong>Warnings</div>
         <div className="stat passed"><strong>{passed}</strong>Passed</div>
       </div>
       <div className="score-row tabular">
-        <span>Score {props.summary.score} · Parser: &lt;!-- wp:* --&gt; deterministic</span>
+        <span>{props.empty ? COPY.emptyScore : `Score ${props.summary.score}`} · Parser: &lt;!-- wp:* --&gt; deterministic</span>
         <span>{props.summary.mode === 'demo' ? 'Instant · $0' : 'Live AI'}</span>
       </div>
       {selected ? (
@@ -84,7 +89,9 @@ export function Inspector(props: InspectorProps) {
       </div>
 
       <div className="section-label"><h3>{COPY.stage1}</h3><span>Pure TS · $0</span></div>
-      {visible1.length === 0 ? <p>{COPY.cleanDocument}</p> : null}
+      {props.empty ? <p>{COPY.emptyEditor}</p> : null}
+      {!props.empty && visible1.length === 0 && hasStage1 && filtersActive ? <p>{COPY.noFilterMatch}</p> : null}
+      {!props.empty && visible1.length === 0 && !hasStage1 ? <p>{COPY.cleanDocument}</p> : null}
       {visible1.map((issue) => (
         <div key={issue.id} className={`finding ${props.selectedIssueId === issue.id ? 'active' : ''}`}>
           <div>
@@ -97,11 +104,13 @@ export function Inspector(props: InspectorProps) {
           </button>
         </div>
       ))}
-      <div className="finding">
-        <div>
-          <h3>✓ {passed} Passed: {props.checks.filter((check) => check.passed).map((check) => check.label).join(', ') || 'none'}</h3>
+      {props.empty ? null : (
+        <div className="finding">
+          <div>
+            <h3>✓ {passed} Passed: {props.checks.filter((check) => check.passed).map((check) => check.label).join(', ') || 'none'}</h3>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="section-label"><h3>{COPY.stage2}</h3><span>{props.summary.mode === 'demo' ? '+ AI Patch · Demo' : '+ AI Patch'}</span></div>
       <div className="patch-actions" style={{ marginBottom: 8 }}>

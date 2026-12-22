@@ -47,4 +47,35 @@ describe('sandbox ui', () => {
     await user.click(screen.getByRole('tab', { name: 'Landing Page' }));
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it('keeps the markup editor visible and shows a neutral score when markup is cleared', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('tab', { name: 'Block Markup' }));
+    const editor = screen.getByRole('textbox', { name: 'Gutenberg block markup' });
+    await user.clear(editor);
+    expect(screen.getByRole('textbox', { name: 'Gutenberg block markup' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Gutenberg block markup' })).toHaveValue('');
+    expect(screen.getByText(/Score —/)).toBeInTheDocument();
+    expect(screen.getAllByText('Paste Gutenberg block markup or pick a preset').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Score 100/)).not.toBeInTheDocument();
+    expect(screen.getByText('0', { selector: '.stat.errors strong' })).toBeInTheDocument();
+  });
+
+  it('notes remaining manual findings after applying all safe patches', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('tab', { name: 'Landing Page' }));
+    await user.click(screen.getByRole('button', { name: 'Apply All Safe Patches' }));
+    expect(screen.getByText('Safe patches applied. Some findings still need a manual fix.')).toBeInTheDocument();
+    expect(screen.queryByText('All suggested patches applied. Your block markup is clean and valid.')).not.toBeInTheDocument();
+  });
+
+  it('shows a filter miss message instead of a clean-document message', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Suggestion' }));
+    expect(screen.getByText('No issues match this filter')).toBeInTheDocument();
+    expect(screen.queryByText(/No issues found/)).not.toBeInTheDocument();
+  });
 });

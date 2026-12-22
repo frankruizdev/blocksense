@@ -34,12 +34,15 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState<'editor' | 'audit'>('audit');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const emptyMarkup = !markup.trim();
   const demo = useMemo(() => runDemoAudit(markup), [markup]);
   const stage1 = useMemo(() => runStage1(markup), [markup]);
-  const issues = liveIssues ?? demo.issues;
-  const summary = liveIssues
-    ? { ...demo.summary, mode, errorCount: stage1.issues.filter((i) => i.severity === 'error').length, warningCount: stage1.issues.filter((i) => i.severity === 'warning').length, infoCount: stage1.issues.filter((i) => i.severity === 'info').length, blockCount: stage1.blockCount }
-    : demo.summary;
+  const issues = emptyMarkup ? [] : (liveIssues ?? demo.issues);
+  const summary = emptyMarkup
+    ? { score: 0, blockCount: 0, errorCount: 0, warningCount: 0, infoCount: 0, mode }
+    : liveIssues
+      ? { ...demo.summary, mode, errorCount: stage1.issues.filter((i) => i.severity === 'error').length, warningCount: stage1.issues.filter((i) => i.severity === 'warning').length, infoCount: stage1.issues.filter((i) => i.severity === 'info').length, blockCount: stage1.blockCount }
+      : demo.summary;
   const findingCount = summary.errorCount + summary.warningCount;
   const stage2 = issues.filter((issue) => issue.source === 'claude-haiku');
 
@@ -98,8 +101,12 @@ export default function App() {
     setApplied((prev) => new Set([...prev, ...safe.map((issue) => issue.id)]));
     setLiveIssues(null);
     setMode('demo');
-    const message = safe.length === 1 ? patchAppliedMessage(safe[0].blockName) : COPY.allApplied;
-    setStatus(message);
+    if (safe.length === 1) {
+      setStatus(patchAppliedMessage(safe[0].blockName));
+      return;
+    }
+    const remaining = runStage1(result.patchedDocument).issues;
+    setStatus(remaining.length > 0 ? COPY.safePatchesApplied : COPY.allApplied);
   }
 
   function undo() {
@@ -238,7 +245,12 @@ export default function App() {
             selectedIndex={selectedIndex}
             issues={stage1.issues}
             view={view}
-            onMarkupChange={(value) => { setMarkup(value); setLiveIssues(null); setMode('demo'); }}
+            onMarkupChange={(value) => {
+              setMarkup(value);
+              setLiveIssues(null);
+              setMode('demo');
+              if (!value.trim()) setView('markup');
+            }}
             onSelect={setSelectedIndex}
           />
         </main>
@@ -256,6 +268,7 @@ export default function App() {
           severityFilter={severityFilter}
           categoryFilter={categoryFilter}
           live={mode !== 'demo'}
+          empty={emptyMarkup}
           onSeverity={setSeverityFilter}
           onCategory={setCategoryFilter}
           onLocate={locate}
