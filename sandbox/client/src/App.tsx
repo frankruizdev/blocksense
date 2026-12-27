@@ -35,6 +35,7 @@ export default function App() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(() => runStage1(preset.markup).issues[0]?.blockIndex ?? null);
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(() => runStage1(preset.markup).issues[0]?.id ?? null);
   const drawerButtonRef = useRef<HTMLButtonElement | null>(null);
+  const byokButtonRef = useRef<HTMLButtonElement | null>(null);
   const [mode, setMode] = useState<AuditSummary['mode']>('demo');
   const [liveIssues, setLiveIssues] = useState<AuditIssue[] | null>(null);
   const [byokOpen, setByokOpen] = useState(false);
@@ -105,6 +106,18 @@ export default function App() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
+
+  useEffect(() => {
+    if (!byokOpen || drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setByokOpen(false);
+      byokButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [byokOpen, drawerOpen]);
 
   function closeDrawer() {
     setDrawerOpen(false);
@@ -229,7 +242,15 @@ export default function App() {
           <button ref={drawerButtonRef} type="button" className="btn drawer-toggle" onClick={() => setDrawerOpen(true)}>
             BlockSense ({findingCount})
           </button>
-          <button type="button" className="btn" aria-label={COPY.byokToggle} onClick={() => setByokOpen((open) => !open)}>
+          <button
+            ref={byokButtonRef}
+            type="button"
+            className="btn"
+            aria-label={COPY.byokToggle}
+            aria-expanded={byokOpen}
+            aria-controls="byok-panel"
+            onClick={() => setByokOpen((open) => !open)}
+          >
             <span className="hide-mobile">{COPY.byokToggle}</span>
             <span className="mobile-only">BYOK</span>
           </button>
@@ -237,21 +258,19 @@ export default function App() {
         </div>
       </header>
 
-      {byokOpen ? (
-        <div className="byok">
-          <label>
-            {COPY.byokToggle}
-            <input
-              type="password"
-              autoComplete="off"
-              placeholder={COPY.byokPlaceholder}
-              value={byokKey}
-              onChange={(event) => setByokKey(event.target.value)}
-            />
-          </label>
-          <p>{COPY.byokHelp}</p>
-        </div>
-      ) : null}
+      <div className="byok" id="byok-panel" hidden={!byokOpen}>
+        <label>
+          {COPY.byokToggle}
+          <input
+            type="password"
+            autoComplete="off"
+            placeholder={COPY.byokPlaceholder}
+            value={byokKey}
+            onChange={(event) => setByokKey(event.target.value)}
+          />
+        </label>
+        <p>{COPY.byokHelp}</p>
+      </div>
 
       <div className="preset-row">
         <label htmlFor="preset-select">Preset</label>

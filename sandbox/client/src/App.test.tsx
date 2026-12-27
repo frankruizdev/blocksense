@@ -131,3 +131,36 @@ describe('tablet drawer focus', () => {
     expect(document.getElementById('blocksense-sidebar')).not.toHaveClass('open');
   });
 });
+
+describe('BYOK panel', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('exposes aria-expanded and aria-controls, and Escape restores the toggle', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: 'Use your own Anthropic API key' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', 'byok-panel');
+    expect(document.getElementById('byok-panel')).toHaveAttribute('hidden');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('byok-panel')).not.toHaveAttribute('hidden');
+
+    await user.type(screen.getByPlaceholderText('sk-ant-...'), 'sk-ant-test-key');
+    expect(screen.getByPlaceholderText('sk-ant-...')).toHaveValue('sk-ant-test-key');
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    expect(document.cookie).toBe('');
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+
+    await user.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('byok-panel')).toHaveAttribute('hidden');
+    expect(toggle).toHaveFocus();
+  });
+});
