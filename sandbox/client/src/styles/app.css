@@ -142,6 +142,26 @@
   .topbar { align-items: flex-start; }
   .top-actions { max-width: 100%; }
 }
+@media (max-width: 1024px) {
+  .btn,
+  .badge,
+  .preset-switch button,
+  .view-toggle button,
+  .filters button,
+  .preset-row a,
+  .preset-row select,
+  .mobile-tabs button,
+  .drawer-toggle,
+  .byok input,
+  .patch-actions .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .badge { justify-content: center; }
+  .view-toggle button,
+  .preset-switch button,
+  .filters button { padding-left: 10px; padding-right: 10px; }
+}
 @media (max-width: 767px) {
   .topbar {
     min-height: 60px;
