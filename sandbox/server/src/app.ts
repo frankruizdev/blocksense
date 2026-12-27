@@ -119,7 +119,7 @@ export function createApp(options: AppOptions = {}) {
     contentSecurityPolicy: {
       useDefaults: true,
       directives: {
-        imgSrc: ["'self'", 'data:', 'https:'],
+        imgSrc: ["'self'", 'data:'],
       },
     },
   }));
