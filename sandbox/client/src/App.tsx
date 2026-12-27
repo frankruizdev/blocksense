@@ -10,6 +10,23 @@ import { applyIssuePatches } from './lib/patch';
 import { PRESETS, getPreset, type PresetId } from './lib/presets';
 import { runStage1 } from './lib/rules';
 
+const FOCUSABLE = 'a[href], button:not([disabled]), select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isVisible(element: HTMLElement): boolean {
+  let node: HTMLElement | null = element;
+  while (node) {
+    if (node.hasAttribute('hidden')) return false;
+    const style = window.getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    node = node.parentElement;
+  }
+  return true;
+}
+
+function getFocusable(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(isVisible);
+}
+
 export default function App() {
   const [presetId, setPresetId] = useState<PresetId>('blog-post');
   const preset = getPreset(presetId);
@@ -52,19 +69,47 @@ export default function App() {
   }, [markup, liveIssues]);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDrawerOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  useEffect(() => {
     if (!drawerOpen) return;
     const drawer = document.getElementById('blocksense-sidebar');
-    const focusable = drawer?.querySelector<HTMLElement>('button, [href], select, textarea, input');
-    focusable?.focus();
+    if (!drawer) return;
+    getFocusable(drawer)[0]?.focus();
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDrawerOpen(false);
+        drawerButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = getFocusable(drawer);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (active === first || !drawer.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !drawer.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
+
+  function closeDrawer() {
+    setDrawerOpen(false);
+    drawerButtonRef.current?.focus();
+  }
 
   function loadPreset(id: PresetId) {
     const next = getPreset(id);
@@ -86,7 +131,7 @@ export default function App() {
     setSelectedIndex(index);
     setSelectedIssueId(issueId ?? stage1.issues.find((issue) => issue.blockIndex === index)?.id ?? null);
     setMobileTab('editor');
-    setDrawerOpen(false);
+    if (drawerOpen) closeDrawer();
     window.setTimeout(() => {
       document.querySelector(`[data-block-index="${index}"]`)?.scrollIntoView({ block: 'center' });
     }, 50);
@@ -254,7 +299,7 @@ export default function App() {
             onSelect={setSelectedIndex}
           />
         </main>
-        {drawerOpen ? <button type="button" className="backdrop open" aria-label="Close BlockSense drawer" onClick={() => { setDrawerOpen(false); drawerButtonRef.current?.focus(); }} /> : null}
+        {drawerOpen ? <button type="button" className="backdrop open" aria-label="Close BlockSense drawer" onClick={closeDrawer} /> : null}
         <Inspector
           className={inspectorClass}
           summary={summary}

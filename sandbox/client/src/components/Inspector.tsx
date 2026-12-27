@@ -51,6 +51,7 @@ export function Inspector(props: InspectorProps) {
       role={props.className?.split(/\s+/).includes('open') ? 'dialog' : undefined}
       aria-modal={props.className?.split(/\s+/).includes('open') ? true : undefined}
       aria-label="BlockSense"
+      tabIndex={props.className?.split(/\s+/).includes('open') ? -1 : undefined}
     >
       <div className="sidebar-head">
         <div>
