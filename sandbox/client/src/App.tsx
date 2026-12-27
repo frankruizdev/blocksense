@@ -10,6 +10,23 @@ import { applyIssuePatches } from './lib/patch';
 import { PRESETS, getPreset, type PresetId } from './lib/presets';
 import { runStage1 } from './lib/rules';
 
+const FOCUSABLE = 'a[href], button:not([disabled]), select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isVisible(element: HTMLElement): boolean {
+  let node: HTMLElement | null = element;
+  while (node) {
+    if (node.hasAttribute('hidden')) return false;
+    const style = window.getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    node = node.parentElement;
+  }
+  return true;
+}
+
+function getFocusable(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(isVisible);
+}
+
 export default function App() {
   const [presetId, setPresetId] = useState<PresetId>('blog-post');
   const preset = getPreset(presetId);
@@ -18,6 +35,7 @@ export default function App() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(() => runStage1(preset.markup).issues[0]?.blockIndex ?? null);
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(() => runStage1(preset.markup).issues[0]?.id ?? null);
   const drawerButtonRef = useRef<HTMLButtonElement | null>(null);
+  const byokButtonRef = useRef<HTMLButtonElement | null>(null);
   const [mode, setMode] = useState<AuditSummary['mode']>('demo');
   const [liveIssues, setLiveIssues] = useState<AuditIssue[] | null>(null);
   const [byokOpen, setByokOpen] = useState(false);
@@ -52,19 +70,59 @@ export default function App() {
   }, [markup, liveIssues]);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDrawerOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  useEffect(() => {
     if (!drawerOpen) return;
     const drawer = document.getElementById('blocksense-sidebar');
-    const focusable = drawer?.querySelector<HTMLElement>('button, [href], select, textarea, input');
-    focusable?.focus();
+    if (!drawer) return;
+    getFocusable(drawer)[0]?.focus();
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDrawerOpen(false);
+        drawerButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = getFocusable(drawer);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (active === first || !drawer.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !drawer.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
+
+  useEffect(() => {
+    if (!byokOpen || drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setByokOpen(false);
+      byokButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [byokOpen, drawerOpen]);
+
+  function closeDrawer() {
+    setDrawerOpen(false);
+    drawerButtonRef.current?.focus();
+  }
 
   function loadPreset(id: PresetId) {
     const next = getPreset(id);
@@ -86,7 +144,7 @@ export default function App() {
     setSelectedIndex(index);
     setSelectedIssueId(issueId ?? stage1.issues.find((issue) => issue.blockIndex === index)?.id ?? null);
     setMobileTab('editor');
-    setDrawerOpen(false);
+    if (drawerOpen) closeDrawer();
     window.setTimeout(() => {
       document.querySelector(`[data-block-index="${index}"]`)?.scrollIntoView({ block: 'center' });
     }, 50);
@@ -184,7 +242,15 @@ export default function App() {
           <button ref={drawerButtonRef} type="button" className="btn drawer-toggle" onClick={() => setDrawerOpen(true)}>
             BlockSense ({findingCount})
           </button>
-          <button type="button" className="btn" aria-label={COPY.byokToggle} onClick={() => setByokOpen((open) => !open)}>
+          <button
+            ref={byokButtonRef}
+            type="button"
+            className="btn"
+            aria-label={COPY.byokToggle}
+            aria-expanded={byokOpen}
+            aria-controls="byok-panel"
+            onClick={() => setByokOpen((open) => !open)}
+          >
             <span className="hide-mobile">{COPY.byokToggle}</span>
             <span className="mobile-only">BYOK</span>
           </button>
@@ -192,21 +258,19 @@ export default function App() {
         </div>
       </header>
 
-      {byokOpen ? (
-        <div className="byok">
-          <label>
-            {COPY.byokToggle}
-            <input
-              type="password"
-              autoComplete="off"
-              placeholder={COPY.byokPlaceholder}
-              value={byokKey}
-              onChange={(event) => setByokKey(event.target.value)}
-            />
-          </label>
-          <p>{COPY.byokHelp}</p>
-        </div>
-      ) : null}
+      <div className="byok" id="byok-panel" hidden={!byokOpen}>
+        <label>
+          {COPY.byokToggle}
+          <input
+            type="password"
+            autoComplete="off"
+            placeholder={COPY.byokPlaceholder}
+            value={byokKey}
+            onChange={(event) => setByokKey(event.target.value)}
+          />
+        </label>
+        <p>{COPY.byokHelp}</p>
+      </div>
 
       <div className="preset-row">
         <label htmlFor="preset-select">Preset</label>
@@ -254,7 +318,7 @@ export default function App() {
             onSelect={setSelectedIndex}
           />
         </main>
-        {drawerOpen ? <button type="button" className="backdrop open" aria-label="Close BlockSense drawer" onClick={() => { setDrawerOpen(false); drawerButtonRef.current?.focus(); }} /> : null}
+        {drawerOpen ? <button type="button" className="backdrop open" aria-label="Close BlockSense drawer" onClick={closeDrawer} /> : null}
         <Inspector
           className={inspectorClass}
           summary={summary}

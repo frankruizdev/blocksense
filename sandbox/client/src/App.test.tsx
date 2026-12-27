@@ -79,3 +79,88 @@ describe('sandbox ui', () => {
     expect(screen.queryByText(/No issues found/)).not.toBeInTheDocument();
   });
 });
+
+function setViewport(width: number, height = 1024) {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: height });
+  window.dispatchEvent(new Event('resize'));
+}
+
+describe('tablet drawer focus', () => {
+  beforeEach(() => {
+    setViewport(768, 1024);
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('moves focus into the drawer, traps Tab, and restores the toggle on Escape', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: /BlockSense \(\d+\)/ });
+    await user.click(toggle);
+
+    const drawer = document.getElementById('blocksense-sidebar');
+    expect(drawer).not.toBeNull();
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
+    expect(drawer?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(toggle);
+
+    for (let i = 0; i < 40; i += 1) {
+      await user.tab();
+      expect(drawer?.contains(document.activeElement)).toBe(true);
+    }
+    await user.tab({ shift: true });
+    expect(drawer?.contains(document.activeElement)).toBe(true);
+
+    await user.keyboard('{Escape}');
+    expect(drawer).not.toHaveClass('open');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('returns focus to the toggle after a backdrop click and still closes on Locate', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: /BlockSense \(\d+\)/ });
+
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Close BlockSense drawer' }));
+    expect(toggle).toHaveFocus();
+
+    await user.click(toggle);
+    await user.click(screen.getAllByRole('button', { name: 'Locate' })[0]);
+    expect(document.getElementById('blocksense-sidebar')).not.toHaveClass('open');
+  });
+});
+
+describe('BYOK panel', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('exposes aria-expanded and aria-controls, and Escape restores the toggle', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: 'Use your own Anthropic API key' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', 'byok-panel');
+    expect(document.getElementById('byok-panel')).toHaveAttribute('hidden');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('byok-panel')).not.toHaveAttribute('hidden');
+
+    await user.type(screen.getByPlaceholderText('sk-ant-...'), 'sk-ant-test-key');
+    expect(screen.getByPlaceholderText('sk-ant-...')).toHaveValue('sk-ant-test-key');
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    expect(document.cookie).toBe('');
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+
+    await user.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('byok-panel')).toHaveAttribute('hidden');
+    expect(toggle).toHaveFocus();
+  });
+});
